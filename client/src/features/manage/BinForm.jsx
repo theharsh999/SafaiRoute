@@ -5,6 +5,23 @@ import LocationPickerMap from '../../components/LocationPickerMap';
 
 const BIN_TYPES = ['market', 'hospital', 'residential', 'commercial'];
 
+function toDateInputValue(value) {
+  if (value) {
+    const parsed = new Date(value);
+    if (!Number.isNaN(parsed.getTime())) {
+      return parsed.toISOString().slice(0, 10);
+    }
+  }
+  return new Date().toISOString().slice(0, 10);
+}
+
+function parseFiniteNumber(value) {
+  if (value === null || value === undefined || String(value).trim() === '') {
+    return NaN;
+  }
+  return Number(value);
+}
+
 export default function BinForm({ initialData, onSave, onCancel, saving }) {
   const [form, setForm] = useState({
     name: initialData?.name || '',
@@ -14,9 +31,7 @@ export default function BinForm({ initialData, onSave, onCancel, saving }) {
     lng: initialData?.lng ?? 72.8777,
     capacityKg: initialData?.capacityKg ?? 500,
     fillPct: initialData?.fillPct ?? 50,
-    lastCollectedAt: initialData?.lastCollectedAt
-      ? new Date(initialData.lastCollectedAt).toISOString().slice(0, 10)
-      : new Date().toISOString().slice(0, 10),
+    lastCollectedAt: toDateInputValue(initialData?.lastCollectedAt),
   });
   const [errors, setErrors] = useState({});
 
@@ -25,14 +40,20 @@ export default function BinForm({ initialData, onSave, onCancel, saving }) {
     if (!form.name.trim()) next.name = 'Name is required';
     if (!form.area.trim()) next.area = 'Area is required';
     if (!BIN_TYPES.includes(form.type)) next.type = 'Invalid bin type';
-    const lat = Number(form.lat);
-    const lng = Number(form.lng);
+    const lat = parseFiniteNumber(form.lat);
+    const lng = parseFiniteNumber(form.lng);
     if (!Number.isFinite(lat) || lat < -90 || lat > 90) next.lat = 'Valid latitude (-90 to 90) required';
     if (!Number.isFinite(lng) || lng < -180 || lng > 180) next.lng = 'Valid longitude (-180 to 180) required';
-    const cap = Number(form.capacityKg);
+    const cap = parseFiniteNumber(form.capacityKg);
     if (!Number.isFinite(cap) || cap < 1) next.capacityKg = 'Capacity must be at least 1 kg';
-    const fill = Number(form.fillPct);
+    const fill = parseFiniteNumber(form.fillPct);
     if (!Number.isFinite(fill) || fill < 0 || fill > 100) next.fillPct = 'Fill % must be 0 to 100';
+    const dateStr = String(form.lastCollectedAt || '').trim();
+    if (!dateStr) {
+      next.lastCollectedAt = 'Last collected date is required';
+    } else if (Number.isNaN(new Date(dateStr).getTime())) {
+      next.lastCollectedAt = 'Please enter a valid date';
+    }
     setErrors(next);
     return Object.keys(next).length === 0;
   };
@@ -135,6 +156,7 @@ export default function BinForm({ initialData, onSave, onCancel, saving }) {
                 value={form.lastCollectedAt}
                 onChange={(e) => setForm((f) => ({ ...f, lastCollectedAt: e.target.value }))}
               />
+              {errors.lastCollectedAt ? <span className="field-error">{errors.lastCollectedAt}</span> : null}
             </div>
 
             <div className="form-field">
