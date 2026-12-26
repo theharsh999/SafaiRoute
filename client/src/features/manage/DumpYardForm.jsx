@@ -3,6 +3,13 @@ import { useState } from 'react';
 import { X } from 'lucide-react';
 import LocationPickerMap from '../../components/LocationPickerMap';
 
+function parseFiniteNumber(value) {
+  if (value === null || value === undefined || String(value).trim() === '') {
+    return NaN;
+  }
+  return Number(value);
+}
+
 export default function DumpYardForm({ initialData, onSave, onCancel, saving }) {
   const [form, setForm] = useState({
     name: initialData?.name || '',
@@ -14,8 +21,8 @@ export default function DumpYardForm({ initialData, onSave, onCancel, saving }) 
   const validate = () => {
     const next = {};
     if (!form.name.trim()) next.name = 'Dump yard name is required';
-    const lat = Number(form.lat);
-    const lng = Number(form.lng);
+    const lat = parseFiniteNumber(form.lat);
+    const lng = parseFiniteNumber(form.lng);
     if (!Number.isFinite(lat) || lat < -90 || lat > 90) next.lat = 'Valid latitude (-90 to 90) required';
     if (!Number.isFinite(lng) || lng < -180 || lng > 180) next.lng = 'Valid longitude (-180 to 180) required';
     setErrors(next);
