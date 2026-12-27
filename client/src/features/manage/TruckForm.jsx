@@ -5,6 +5,13 @@ import LocationPickerMap from '../../components/LocationPickerMap';
 
 const TRUCK_STATUSES = ['idle', 'active', 'full'];
 
+function parseFiniteNumber(value) {
+  if (value === null || value === undefined || String(value).trim() === '') {
+    return NaN;
+  }
+  return Number(value);
+}
+
 export default function TruckForm({ initialData, onSave, onCancel, saving }) {
   const [form, setForm] = useState({
     name: initialData?.name || '',
@@ -20,14 +27,21 @@ export default function TruckForm({ initialData, onSave, onCancel, saving }) {
   const validate = () => {
     const next = {};
     if (!form.name.trim()) next.name = 'Truck name is required';
-    const cap = Number(form.capacityKg);
+    if (!TRUCK_STATUSES.includes(form.status)) {
+      next.status = 'Status must be idle, active, or full';
+    }
+    const cap = parseFiniteNumber(form.capacityKg);
     if (!Number.isFinite(cap) || cap < 1) next.capacityKg = 'Capacity must be at least 1 kg';
-    const load = Number(form.loadKg);
-    if (!Number.isFinite(load) || load < 0) next.loadKg = 'Load cannot be negative';
-    const kpl = Number(form.kmPerLitre);
+    const load = parseFiniteNumber(form.loadKg);
+    if (!Number.isFinite(load) || load < 0) {
+      next.loadKg = 'Load cannot be negative';
+    } else if (Number.isFinite(cap) && cap >= 1 && load > cap) {
+      next.loadKg = 'Load cannot exceed capacity';
+    }
+    const kpl = parseFiniteNumber(form.kmPerLitre);
     if (!Number.isFinite(kpl) || kpl <= 0) next.kmPerLitre = 'kmPerLitre must be > 0';
-    const lat = Number(form.lat);
-    const lng = Number(form.lng);
+    const lat = parseFiniteNumber(form.lat);
+    const lng = parseFiniteNumber(form.lng);
     if (!Number.isFinite(lat) || lat < -90 || lat > 90) next.lat = 'Valid latitude (-90 to 90) required';
     if (!Number.isFinite(lng) || lng < -180 || lng > 180) next.lng = 'Valid longitude (-180 to 180) required';
     setErrors(next);
@@ -84,6 +98,7 @@ export default function TruckForm({ initialData, onSave, onCancel, saving }) {
                   </option>
                 ))}
               </select>
+              {errors.status ? <span className="field-error">{errors.status}</span> : null}
             </div>
 
             <div className="form-field">

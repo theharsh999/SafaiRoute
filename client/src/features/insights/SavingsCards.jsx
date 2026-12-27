@@ -2,15 +2,25 @@
 import { Route, Fuel, IndianRupee, Leaf } from 'lucide-react';
 import StatCard from '../../components/StatCard';
 
+function isValidNumber(value) {
+  return value !== null && value !== undefined && Number.isFinite(Number(value));
+}
+
 function formatMetric(value, suffix = '') {
-  if (value === null || value === undefined) return '-';
-  return `${value}${suffix}`;
+  if (!isValidNumber(value)) return '-';
+  return `${Number(value)}${suffix}`;
+}
+
+function formatRupees(value) {
+  if (!isValidNumber(value)) return '-';
+  const num = Number(value);
+  return num < 0 ? `-₹${Math.abs(num)}` : `₹${num}`;
 }
 
 export default function SavingsCards({ savings, loading }) {
   const kmSaved =
-    savings && savings.fixedKm !== null && savings.optimizedKm !== null
-      ? Number(savings.fixedKm - savings.optimizedKm).toFixed(1)
+    isValidNumber(savings?.fixedKm) && isValidNumber(savings?.optimizedKm)
+      ? Math.round((Number(savings.fixedKm) - Number(savings.optimizedKm)) * 100) / 100
       : null;
 
   return (
@@ -36,7 +46,7 @@ export default function SavingsCards({ savings, loading }) {
         />
         <StatCard
           label="Cost Saved (₹)"
-          value={loading ? '...' : formatMetric(savings?.rupees !== null && savings?.rupees !== undefined ? `₹${savings.rupees}` : null)}
+          value={loading ? '...' : formatRupees(savings?.rupees)}
           sub="Estimated fuel cost"
           icon={IndianRupee}
         />
@@ -50,4 +60,3 @@ export default function SavingsCards({ savings, loading }) {
     </div>
   );
 }
-
